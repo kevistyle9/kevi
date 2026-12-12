@@ -15,8 +15,8 @@ async function loadProducts() {
       `${SUPABASE_URL}/rest/v1/Kevi?select=id,name,brand,category,price,image_url,product_url,description&is_active=eq.true&order=created_at.desc`,
       {
         headers: {
-          apikey: SUPABASE_KEY,
-          Authorization: `Bearer ${SUPABASE_KEY}`
+  apikey: SUPABASE_KEY
+}
         }
       }
     );
