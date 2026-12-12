@@ -30,6 +30,7 @@ console.log("Supabase response:", response.status);
 
   } catch (error) {
     console.error(error);
+    alert("KEVI Error: " + error.message);
     grid.innerHTML = "<p>Products load nahi ho paaye. Please refresh.</p>";
   }
 }
