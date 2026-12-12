@@ -26,6 +26,7 @@ console.log("Supabase response:", response.status);
     }
 
     products = await response.json();
+    alert("Products received: " + products.length);
     render();
 
   } catch (error) {
