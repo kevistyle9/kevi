@@ -22,7 +22,9 @@ async function loadProducts() {
 );
 console.log("Supabase response:", response.status);
     if (!response.ok) {
-      throw new Error("Could not load products");
+  const errorText = await response.text();
+  alert("Status: " + response.status + "\n" + errorText);
+  throw new Error(errorText);
     }
 
     products = await response.json();
