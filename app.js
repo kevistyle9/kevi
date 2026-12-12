@@ -12,14 +12,14 @@ async function loadProducts() {
 
   try {
     const response = await fetch(
-      `${SUPABASE_URL}/rest/v1/Kevi?select=id,name,brand,category,price,image_url,product_url,description&is_active=eq.true&order=created_at.desc`,
-      {
-        headers: {
-  apikey: SUPABASE_KEY
-}
-        }
-      }
-    );
+  `${SUPABASE_URL}/rest/v1/Kevi?select=id,name,brand,category,price,image_url,product_url,description&is_active=eq.true&order=created_at.desc`,
+  {
+    method: "GET",
+    headers: {
+      apikey: SUPABASE_KEY
+    }
+  }
+);
 console.log("Supabase response:", response.status);
     if (!response.ok) {
       throw new Error("Could not load products");
