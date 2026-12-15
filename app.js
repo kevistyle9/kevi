@@ -136,4 +136,10 @@ async function keviTrack(eventType, product = null) {
 }
 
 keviTrack("page_view");
+let visitorId = localStorage.getItem("kevi_visitor_id");
+
+if (!visitorId) {
+  visitorId = crypto.randomUUID();
+  localStorage.setItem("kevi_visitor_id", visitorId);
+}
 
