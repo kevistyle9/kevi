@@ -80,6 +80,8 @@ document.getElementById("filters").addEventListener("click", e => {
 
   active = b.dataset.filter;
 
+  keviTrack("category_click", { category: active });
+
   document.querySelectorAll(".filter").forEach(x =>
     x.classList.toggle("active", x === b)
   );
