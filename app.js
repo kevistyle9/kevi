@@ -49,7 +49,7 @@ function render() {
   if (sort === "high") list.sort((a, b) => b.price - a.price);
 
   grid.innerHTML = list.map(p => `
-    <article class="product-card">
+    <article class="product-card" onclick='keviTrack("product_click", ${JSON.stringify(p).replace(/'/g, "&#39;")})'>
       <div class="product-photo">
         <img loading="lazy"
           src="${p.image_url || 'https://placehold.co/600x700?text=KEVI'}"
