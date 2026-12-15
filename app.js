@@ -135,7 +135,6 @@ async function keviTrack(eventType, product = null) {
   }
 }
 
-keviTrack("page_view");
 let visitorId = localStorage.getItem("kevi_visitor_id");
 
 if (!visitorId) {
@@ -143,3 +142,28 @@ if (!visitorId) {
   localStorage.setItem("kevi_visitor_id", visitorId);
 }
 
+async function keviTrack(eventType, product = null) {
+  try {
+    await fetch(`${SUPABASE_URL}/rest/v1/kevi_analytics`, {
+      method: "POST",
+      headers: {
+        apikey: SUPABASE_KEY,
+        Authorization: `Bearer ${SUPABASE_KEY}`,
+        "Content-Type": "application/json",
+        Prefer: "return=minimal"
+      },
+      body: JSON.stringify({
+        event_type: eventType,
+        product_id: product?.id || null,
+        product_name: product?.name || null,
+        category: product?.category || null,
+        page_url: window.location.pathname,
+        visitor_id: visitorId
+      })
+    });
+  } catch (error) {
+    console.error("KEVI Analytics:", error);
+  }
+}
+
+keviTrack("page_view");
