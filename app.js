@@ -233,5 +233,6 @@ adminForm.addEventListener("submit", async (e) => {
 
   } catch (error) {
     adminMessage.textContent = error.message;
+    alert("KEVI Login Error: " + error.message);
   }
 });
