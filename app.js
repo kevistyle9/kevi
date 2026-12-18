@@ -167,3 +167,71 @@ async function keviTrack(eventType, product = null) {
 }
 
 keviTrack("page_view");
+
+// KEVI ADMIN LOGIN
+
+const adminForm = document.getElementById("adminLoginForm");
+const adminMessage = document.getElementById("adminMessage");
+const adminDashboard = document.getElementById("adminDashboard");
+
+adminForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  adminMessage.textContent = "Logging in...";
+
+  const email = document.getElementById("adminEmail").value;
+  const password = document.getElementById("adminPassword").value;
+
+  try {
+    const loginResponse = await fetch(
+      `${SUPABASE_URL}/auth/v1/token?grant_type=password`,
+      {
+        method: "POST",
+        headers: {
+          apikey: SUPABASE_KEY,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ email, password })
+      }
+    );
+
+    const loginData = await loginResponse.json();
+
+    if (!loginResponse.ok) {
+      throw new Error(loginData.msg || loginData.message || "Login failed");
+    }
+
+    const statsResponse = await fetch(
+      `${SUPABASE_URL}/rest/v1/rpc/get_kevi_dashboard`,
+      {
+        method: "POST",
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${loginData.access_token}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({})
+      }
+    );
+
+    const stats = await statsResponse.json();
+
+    if (!statsResponse.ok) {
+      throw new Error("Dashboard access failed");
+    }
+
+    const data = stats[0];
+
+    document.getElementById("adminStats").innerHTML = `
+      <p>Total Unique Visitors: ${data.total_unique_visitors}</p>
+      <p>Total Page Views: ${data.total_visits}</p>
+      <p>Today's Visitors: ${data.todays_visitors}</p>
+    `;
+
+    adminDashboard.hidden = false;
+    adminMessage.textContent = "Login successful!";
+
+  } catch (error) {
+    adminMessage.textContent = error.message;
+  }
+});
