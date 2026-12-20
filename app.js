@@ -2,139 +2,14 @@
 const SUPABASE_URL = "https://gkhojyvjhnmivuwxzkoc.supabase.co";
 const SUPABASE_KEY = "sb_publishable_wHkx_w2blXOMgFkG4pHk_g_YhCoNy3C";
 
+// KEVI STATE
 let products = [];
-let active = "All";
+let activeFilter = "all";
 
-const grid = document.getElementById("productGrid");
+const grid = document.getElementById("g");
+const filterButtons = document.querySelectorAll(".chips button");
 
-async function loadProducts() {
-  grid.innerHTML = "<p>Loading KEVI products...</p>";
-
-  try {
-    const response = await fetch(
-  `${SUPABASE_URL}/rest/v1/Kevi?select=id,name,brand,category,price,image_url,product_url,description&is_active=eq.true&order=created_at.desc`,
-  {
-    method: "GET",
-    headers: {
-      apikey: SUPABASE_KEY
-    }
-  }
-);
-console.log("Supabase response:", response.status);
-    if (!response.ok) {
-  const errorText = await response.text();
-  alert("Status: " + response.status + "\n" + errorText);
-  throw new Error(errorText);
-    }
-
-    products = await response.json();
-    alert("Products received: " + products.length);
-    render();
-
-  } catch (error) {
-    console.error(error);
-    alert("KEVI Error: " + error.message);
-    grid.innerHTML = "<p>Products load nahi ho paaye. Please refresh.</p>";
-  }
-}
-
-function render() {
-  let list = products.filter(p =>
-    active === "All" || p.category === active
-  );
-
-  const sort = document.getElementById("sort").value;
-
-  if (sort === "low") list.sort((a, b) => a.price - b.price);
-  if (sort === "high") list.sort((a, b) => b.price - a.price);
-
-  grid.innerHTML = list.map(p => `
-    <article class="product-card" onclick='keviTrack("product_click", ${JSON.stringify(p).replace(/'/g, "&#39;")})'>
-      <div class="product-photo">
-        <img loading="lazy"
-          src="${p.image_url || 'https://placehold.co/600x700?text=KEVI'}"
-          alt="${p.name}">
-      </div>
-      <div class="product-info">
-        <span class="product-category">
-          ${p.brand || "KEVI"} · ${p.category}
-        </span>
-        <h3>${p.name}</h3>
-        <div class="product-bottom">
-          <strong>₹${Number(p.price).toLocaleString("en-IN")}</strong>
-          <a href="${p.product_url || '#'}"
-             target="_blank" rel="noopener">
-            View at store ↗
-          </a>
-        </div>
-      </div>
-    </article>
-  `).join("");
-
-  document.getElementById("emptyNote").hidden = list.length > 0;
-}
-
-document.getElementById("filters").addEventListener("click", e => {
-  const b = e.target.closest("button[data-filter]");
-  if (!b) return;
-
-  active = b.dataset.filter;
-
-  keviTrack("category_click", { category: active });
-
-  document.querySelectorAll(".filter").forEach(x =>
-    x.classList.toggle("active", x === b)
-  );
-
-  render();
-});
-
-document.querySelectorAll(".collection").forEach(a =>
-  a.addEventListener("click", () => {
-    active = "All";
-
-    document.querySelectorAll(".filter").forEach(x =>
-      x.classList.toggle("active", x.dataset.filter === "All")
-    );
-
-    render();
-  })
-);
-
-document.getElementById("sort").addEventListener("change", render);
-
-document.getElementById("feedbackForm").addEventListener("submit", e => {
-  e.preventDefault();
-  document.getElementById("formNote").textContent =
-    "Thanks for your feedback!";
-  e.target.reset();
-});
-
-loadProducts();
-
-async function keviTrack(eventType, product = null) {
-  try {
-    await fetch(`${SUPABASE_URL}/rest/v1/kevi_analytics`, {
-      method: "POST",
-      headers: {
-        apikey: SUPABASE_KEY,
-        Authorization: `Bearer ${SUPABASE_KEY}`,
-        "Content-Type": "application/json",
-        Prefer: "return=minimal"
-      },
-      body: JSON.stringify({
-        event_type: eventType,
-        product_id: product?.id || null,
-        product_name: product?.name || null,
-        category: product?.category || null,
-        page_url: window.location.href
-      })
-    });
-  } catch (error) {
-    console.error("KEVI Analytics:", error);
-  }
-}
-
+// VISITOR ID
 let visitorId = localStorage.getItem("kevi_visitor_id");
 
 if (!visitorId) {
@@ -142,10 +17,35 @@ if (!visitorId) {
   localStorage.setItem("kevi_visitor_id", visitorId);
 }
 
+// SAFE HTML
+function safe(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
+
+// SAFE URL
+function safeURL(value) {
+  try {
+    const url = new URL(value);
+    if (url.protocol === "https:" || url.protocol === "http:") {
+      return url.href;
+    }
+  } catch (error) {}
+
+  return "#";
+}
+
+// ANALYTICS
 async function keviTrack(eventType, product = null) {
   try {
     await fetch(`${SUPABASE_URL}/rest/v1/kevi_analytics`, {
       method: "POST",
+      keepalive: true,
       headers: {
         apikey: SUPABASE_KEY,
         Authorization: `Bearer ${SUPABASE_KEY}`,
@@ -166,73 +66,153 @@ async function keviTrack(eventType, product = null) {
   }
 }
 
-keviTrack("page_view");
+// LOAD PRODUCTS FROM SUPABASE
+async function loadProducts() {
+  if (!grid) {
+    console.error("KEVI: Product grid not found.");
+    return;
+  }
 
-// KEVI ADMIN LOGIN
-
-const adminForm = document.getElementById("adminLoginForm");
-const adminMessage = document.getElementById("adminMessage");
-const adminDashboard = document.getElementById("adminDashboard");
-
-adminForm.addEventListener("submit", async (e) => {
-  e.preventDefault();
-
-  adminMessage.textContent = "Logging in...";
-
-  const email = document.getElementById("adminEmail").value;
-  const password = document.getElementById("adminPassword").value;
+  grid.innerHTML = "<p>Discovering the latest finds...</p>";
 
   try {
-    const loginResponse = await fetch(
-      `${SUPABASE_URL}/auth/v1/token?grant_type=password`,
+    const response = await fetch(
+      `${SUPABASE_URL}/rest/v1/Kevi?select=id,name,brand,category,price,image_url,product_url,description&is_active=eq.true&order=created_at.desc`,
       {
-        method: "POST",
+        method: "GET",
         headers: {
-          apikey: SUPABASE_KEY,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({ email, password })
+          apikey: SUPABASE_KEY
+        }
       }
     );
 
-    const loginData = await loginResponse.json();
-
-    if (!loginResponse.ok) {
-      throw new Error(loginData.msg || loginData.message || "Login failed");
+    if (!response.ok) {
+      throw new Error(await response.text());
     }
 
-    const statsResponse = await fetch(
-      `${SUPABASE_URL}/rest/v1/rpc/get_kevi_dashboard`,
-      {
-        method: "POST",
-        headers: {
-          apikey: SUPABASE_KEY,
-          Authorization: `Bearer ${loginData.access_token}`,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({})
-      }
-    );
+    products = await response.json();
 
-    const stats = await statsResponse.json();
-
-    if (!statsResponse.ok) {
-      throw new Error("Dashboard access failed");
-    }
-
-    const data = stats[0];
-
-    document.getElementById("adminStats").innerHTML = `
-      <p>Total Unique Visitors: ${data.total_unique_visitors}</p>
-      <p>Total Page Views: ${data.total_visits}</p>
-      <p>Today's Visitors: ${data.todays_visitors}</p>
-    `;
-
-    adminDashboard.hidden = false;
-    adminMessage.textContent = "Login successful!";
+    renderProducts();
 
   } catch (error) {
-    adminMessage.textContent = error.message;
-    alert("KEVI Login Error: " + error.message);
+    console.error("KEVI Product Error:", error);
+
+    grid.innerHTML =
+      "<p>Products could not be loaded. Please refresh the page.</p>";
   }
+}
+
+// RENDER PRODUCTS
+function renderProducts() {
+  if (!grid) return;
+
+  const filteredProducts = products.filter(product => {
+    const category = String(product.category || "")
+      .trim()
+      .toLowerCase();
+
+    return activeFilter === "all" || category === activeFilter;
+  });
+
+  if (filteredProducts.length === 0) {
+    grid.innerHTML =
+      "<p>No products found in this collection yet.</p>";
+    return;
+  }
+
+  grid.innerHTML = filteredProducts.map(product => {
+    const name = safe(product.name || "KEVI Find");
+    const brand = safe(product.brand || "KEVI");
+    const price = Number(product.price || 0).toLocaleString("en-IN");
+    const image = safeURL(product.image_url);
+    const storeURL = safeURL(product.product_url);
+    const category = safe(product.category || "");
+
+    return `
+      <a
+        class="card"
+        href="${storeURL}"
+        target="_blank"
+        rel="noopener noreferrer"
+        data-product-id="${safe(product.id)}"
+      >
+        <div class="ph">
+
+          ${
+            image !== "#"
+              ? `<img
+                  src="${image}"
+                  alt="${name}"
+                  loading="lazy"
+                  style="width:100%;height:100%;object-fit:cover;"
+                  onerror="this.style.display='none'"
+                >`
+              : `<svg viewBox="0 0 64 64"
+                  fill="none"
+                  stroke="#1a1715"
+                  stroke-width="1">
+                  <path d="M22 8l10 6 10-6 16 10-6 12-6-3v29H18V27l-6 3L6 18z"/>
+                </svg>`
+          }
+
+          <s>♡</s>
+        </div>
+
+        <h3>${name}</h3>
+
+        <p>
+          <span>${brand}${category ? " · " + category : ""}</span>
+          <i>₹${price}</i>
+        </p>
+
+        <em>VIEW AT STORE ↗</em>
+      </a>
+    `;
+  }).join("");
+}
+
+// CATEGORY FILTERS
+filterButtons.forEach(button => {
+  button.addEventListener("click", () => {
+
+    activeFilter = String(button.dataset.f || "all")
+      .toLowerCase();
+
+    filterButtons.forEach(item => {
+      item.setAttribute(
+        "aria-pressed",
+        item === button ? "true" : "false"
+      );
+    });
+
+    keviTrack("category_click", {
+      category: activeFilter
+    });
+
+    renderProducts();
+  });
 });
+
+// PRODUCT CLICK TRACKING
+if (grid) {
+  grid.addEventListener("click", event => {
+    const card = event.target.closest(".card");
+
+    if (!card) return;
+
+    const product = products.find(
+      item => String(item.id) === card.dataset.productId
+    );
+
+    if (product) {
+      keviTrack("product_click", product);
+    }
+  });
+}
+
+// PAGE VIEW
+keviTrack("page_view");
+
+// START KEVI
+loadProducts();
+
